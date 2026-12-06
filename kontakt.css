@@ -274,26 +274,6 @@ h6{
     height: auto;
 }
 
-.blog-img{
-    position: relative;
-    height: auto;
-    display: flex;
-    border-radius: 5%;
-    margin-top: 50px;
-    margin-bottom: 50px;
-    max-width: 850px;
-    left: 50%;
-    transform: translate(-50%, 0%);
-}
-
-.blog-img img{
-    display: flex;
-    border-radius: 30px;
-    position: relative;
-    height: auto;
-    max-width: 850px;
-}
-
 .text h5{
     position: relative;
     color:rgba(255, 255, 255, 0.808);
