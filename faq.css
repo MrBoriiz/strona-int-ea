@@ -11,10 +11,6 @@
   border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   text-align: left;
-  transition:
-    border-color 0.25s ease,
-    background-color 0.25s ease,
-    box-shadow 0.25s ease;
 }
 
 .faq-item[open] {
@@ -63,11 +59,6 @@
   font-weight: 400;
   line-height: 29px;
   text-align: center;
-  transition:
-    color 0.25s ease,
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .faq-item summary:hover::after,
@@ -128,9 +119,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .faq-item,
-  .faq-item summary::after {
-    transition: none;
-  }
-}

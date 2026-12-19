@@ -101,6 +101,11 @@ function togglePopup19(){
     toggleBodyScrollOff();
 }
 
+function togglePopup20(){
+    document.getElementById("popup-20").classList.toggle("active");
+    toggleBodyScrollOff();
+}
+
 function closePopupGallery(){
     document.getElementById("popup-gallery").classList.remove("active");
     toggleBodyScrollOn();
@@ -111,6 +116,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var detailsTitle = isEnglishPage ? "" : "";
     var profileRoutes = {
         "popup-8": "prod/wm",
+        "popup-20": "kom/wm-komiks",
         "popup-9": "prod/mg",
         "popup-10": "prod/uvr",
         "popup-11": "prod/ow",
@@ -174,7 +180,27 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    var mediaSections = Array.from(document.querySelectorAll(".wm-project-media[data-gallery-route], #popup-8 .wm-project-media"));
+    var artworkThumbnailsStorageKey = "entangledArtistsArtworkThumbnails";
+    function readArtworkThumbnailsPreference() {
+        try {
+            return window.localStorage.getItem(artworkThumbnailsStorageKey) === "true";
+        } catch (error) {
+            console.error("Could not read the artwork thumbnails preference.", error);
+            return false;
+        }
+    }
+
+    function saveArtworkThumbnailsPreference(isEnabled) {
+        try {
+            window.localStorage.setItem(artworkThumbnailsStorageKey, String(isEnabled));
+        } catch (error) {
+            console.error("Could not save the artwork thumbnails preference.", error);
+        }
+    }
+
+    var artworkThumbnailsPreference = readArtworkThumbnailsPreference();
+    var mediaSections = Array.from(document.querySelectorAll(".wm-project-media[data-gallery-route], #popup-8 .wm-project-media, #popup-20 .wm-project-media"));
+    var projectMediaRouteHandlers = {};
     mediaSections.forEach(function (mediaSection) {
         var tabs = Array.from(mediaSection.querySelectorAll('[role="tab"]'));
         var panels = Array.from(mediaSection.querySelectorAll('[role="tabpanel"]'));
@@ -186,10 +212,14 @@ document.addEventListener("DOMContentLoaded", function () {
         var nextArtworkButton = mediaSection.querySelector(".wm-lightbox-next");
         var artworkPost = mediaSection.querySelector(".wm-lightbox-post");
         var artworkTitle = mediaSection.querySelector(".wm-lightbox-title");
+        var artworkArtist = mediaSection.querySelector(".wm-lightbox-artist");
+        var artworkArtistName = mediaSection.querySelector(".wm-lightbox-artist-name");
+        var artworkArtistHandle = mediaSection.querySelector(".wm-lightbox-artist-handle");
         var artworkDescription = mediaSection.querySelector(".wm-lightbox-description");
         var artworkDetails = mediaSection.querySelector(".wm-lightbox-details");
         var artworkArea = mediaSection.querySelector(".wm-lightbox-artwork");
         var artworkCounter = mediaSection.querySelector(".wm-lightbox-counter");
+        var artworkMeta = null;
         var artworkToolbar = mediaSection.querySelector(".wm-lightbox-toolbar");
         var artworkMenu = mediaSection.querySelector(".wm-lightbox-menu");
         var artworkMenuToggle = mediaSection.querySelector(".wm-lightbox-menu-toggle");
@@ -197,6 +227,8 @@ document.addEventListener("DOMContentLoaded", function () {
         var artworkDownloadLink = mediaSection.querySelector(".wm-lightbox-download");
         var artworkSocialLinks = Array.from(mediaSection.querySelectorAll(".wm-lightbox-social-link"));
         var artworkMenuItems = [];
+        var artworkThumbnailStrip = document.createElement("div");
+        var artworkThumbnailsToggle = document.createElement("button");
         var projectPopup = mediaSection.closest(".popup");
         var activeArtworkButton = null;
         var artworkPosts = [];
@@ -205,8 +237,11 @@ document.addEventListener("DOMContentLoaded", function () {
         var artworkEmptyState = mediaSection.querySelector(".gallery-empty-state");
         var artworkFullscreenTarget = document.documentElement;
         var activeArtworkIndex = 0;
+        var artworkThumbnailsEnabled = artworkThumbnailsPreference;
         var artworkIsClosing = false;
         var artworkSwipeStart = null;
+        var artworkDismissDrag = null;
+        var artworkDismissAnimation = null;
         var artworkPointers = new Map();
         var artworkPinchStart = null;
         var artworkPanStart = null;
@@ -238,8 +273,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 alt: thumbnail.alt,
                 slug: button.dataset.artworkSlug || thumbnail.src.split("/").pop().replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "_"),
                 title: button.dataset.artworkTitle || thumbnail.alt,
+                artistName: button.dataset.artworkArtistName || "",
+                artistHandle: button.dataset.artworkArtistHandle || "",
+                artistUrl: button.dataset.artworkArtistUrl || "",
                 description: button.dataset.artworkDescription || thumbnail.alt,
-                type: button.dataset.artworkLinkType || "",
+                type: button.dataset.artworkType || button.dataset.artworkLinkType || "",
                 button: button,
                 socialLinks: {
                     instagram: button.dataset.artworkLinkInstagram || "",
@@ -250,7 +288,50 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
         allArtworkPosts = artworkPosts.slice();
-        artworkMenuItems = Array.from(artworkMenu.querySelectorAll('[role="menuitem"]'));
+        artworkThumbnailStrip.className = "wm-lightbox-thumbnail-strip";
+        artworkThumbnailStrip.hidden = true;
+        artworkThumbnailStrip.setAttribute("role", "group");
+        artworkThumbnailStrip.setAttribute(
+            "aria-label",
+            isEnglishPage ? "Artwork thumbnails" : "Miniatury prac"
+        );
+        artworkPost.appendChild(artworkThumbnailStrip);
+
+        artworkThumbnailsToggle.type = "button";
+        artworkThumbnailsToggle.className = "wm-lightbox-menu-item wm-lightbox-thumbnails-toggle";
+        artworkThumbnailsToggle.setAttribute("role", "menuitemcheckbox");
+        artworkThumbnailsToggle.setAttribute("aria-checked", "false");
+        var artworkThumbnailsIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        artworkThumbnailsIcon.setAttribute("viewBox", "0 0 24 24");
+        artworkThumbnailsIcon.setAttribute("aria-hidden", "true");
+        var artworkThumbnailsIconBack = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        artworkThumbnailsIconBack.setAttribute("x", "3");
+        artworkThumbnailsIconBack.setAttribute("y", "2.5");
+        artworkThumbnailsIconBack.setAttribute("width", "14");
+        artworkThumbnailsIconBack.setAttribute("height", "15");
+        artworkThumbnailsIconBack.setAttribute("rx", "2");
+        var artworkThumbnailsIconFront = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        artworkThumbnailsIconFront.setAttribute("x", "7");
+        artworkThumbnailsIconFront.setAttribute("y", "6.5");
+        artworkThumbnailsIconFront.setAttribute("width", "14");
+        artworkThumbnailsIconFront.setAttribute("height", "15");
+        artworkThumbnailsIconFront.setAttribute("rx", "2");
+        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconBack);
+        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconFront);
+        artworkThumbnailsToggle.appendChild(artworkThumbnailsIcon);
+        var artworkThumbnailsLabel = document.createElement("span");
+        artworkThumbnailsLabel.className = "wm-lightbox-thumbnails-label";
+        artworkThumbnailsLabel.textContent = isEnglishPage ? "Artwork thumbnails" : "Miniatury prac";
+        artworkThumbnailsToggle.appendChild(artworkThumbnailsLabel);
+        var artworkThumbnailsSwitch = document.createElement("span");
+        artworkThumbnailsSwitch.className = "wm-lightbox-thumbnails-switch";
+        artworkThumbnailsSwitch.setAttribute("aria-hidden", "true");
+        artworkThumbnailsToggle.appendChild(artworkThumbnailsSwitch);
+        artworkMenu.querySelector(".wm-lightbox-menu-sheet").insertBefore(
+            artworkThumbnailsToggle,
+            artworkDownloadLink
+        );
+        artworkMenuItems = Array.from(artworkMenu.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]'));
 
         if (artworkDialog) {
             document.body.appendChild(artworkDialog);
@@ -264,6 +345,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 window.history.pushState(null, "", hash);
                 window.dispatchEvent(new PopStateEvent("popstate"));
             }
+        }
+
+        function getMediaTabRoute(tab) {
+            return tab.dataset.mediaRoute ||
+                (tab.id === "wm-extras-tab" ? "dodatki" : "filmy");
+        }
+
+        function getArtworkMediaRoute(button) {
+            var panel = button && button.closest('[role="tabpanel"]');
+            var tab = panel && tabs.find(function (item) {
+                return item.getAttribute("aria-controls") === panel.id;
+            });
+            return tab ? getMediaTabRoute(tab) : "";
         }
 
         function selectMediaTab(selectedTab, updateUrl) {
@@ -282,7 +376,15 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (updateUrl && projectPopup) {
-                setProjectMediaHash(selectedTab.id === "wm-extras-tab" ? "/dodatki" : "/filmy", false);
+                setProjectMediaHash("/" + getMediaTabRoute(selectedTab), false);
+            }
+        }
+
+        function updateArtworkThumbnailPosition() {
+            if (artworkThumbnailsEnabled && !artworkThumbnailStrip.hidden && isDesktopArtworkFullscreen()) {
+                artworkMeta.insertBefore(artworkThumbnailStrip, artworkCounter);
+            } else {
+                artworkPost.appendChild(artworkThumbnailStrip);
             }
         }
 
@@ -307,14 +409,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 artworkPost.style.width = "";
                 artworkDialog.classList.remove("is-wide-artwork", "is-upright-artwork");
                 applyArtworkZoom();
-                showArtworkInterface();
+                updateArtworkThumbnailPosition();
                 return;
             }
 
             resetArtworkZoom();
             artworkDialog.classList.remove("is-wide-artwork", "is-upright-artwork", "is-interface-hidden");
             var maxWidth = Math.min(1920, window.innerWidth - 204);
-            var maxHeight = Math.min(1080, window.innerHeight - 240);
+            var thumbnailSpace = artworkThumbnailsEnabled ? 80 : 0;
+            var maxHeight = Math.min(1080, window.innerHeight - 240 - thumbnailSpace);
             var scale = Math.min(
                 1,
                 maxWidth / artworkDialogImage.naturalWidth,
@@ -348,6 +451,8 @@ document.addEventListener("DOMContentLoaded", function () {
             window.clearTimeout(artworkTapTimer);
             artworkTapTimer = null;
             lastArtworkTap = null;
+            clearArtworkDismissVisual();
+            artworkDismissDrag = null;
             artworkZoomScale = 1;
             artworkPanX = 0;
             artworkPanY = 0;
@@ -358,6 +463,120 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkSwipeStart = null;
             artworkDialogImage.style.removeProperty("transform");
             artworkDialogImage.classList.remove("is-zoomed");
+        }
+
+        function getArtworkDismissOpacity(deltaY) {
+            return Math.max(0, 1 - deltaY / Math.max(1, window.innerHeight));
+        }
+
+        function clearArtworkDismissVisual() {
+            if (artworkDismissAnimation) {
+                artworkDismissAnimation.cancel();
+                artworkDismissAnimation = null;
+            }
+            artworkPost.style.removeProperty("transform");
+            artworkPost.style.removeProperty("opacity");
+        }
+
+        function animateArtworkPostBack(deltaY) {
+            clearArtworkDismissVisual();
+            var startY = Math.max(0, deltaY);
+            if (!startY) {
+                return;
+            }
+
+            var animation = artworkPost.animate(
+                [
+                    {
+                        transform: "translate3d(0, " + startY + "px, 0)",
+                        opacity: getArtworkDismissOpacity(startY)
+                    },
+                    { transform: "translate3d(0, 0, 0)", opacity: 1 }
+                ],
+                {
+                    duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180,
+                    easing: "ease-out"
+                }
+            );
+            artworkDismissAnimation = animation;
+            animation.onfinish = function () {
+                if (artworkDismissAnimation !== animation) {
+                    return;
+                }
+                clearArtworkDismissVisual();
+            };
+        }
+
+        function startArtworkDismissDrag(event) {
+            if (!window.matchMedia("(max-width: 1024px)").matches ||
+                artworkZoomScale !== 1 || !artworkMenu.hidden) {
+                return;
+            }
+
+            clearArtworkDismissVisual();
+            artworkDismissDrag = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                deltaY: 0,
+                isDragging: false
+            };
+        }
+
+        function moveArtworkDismissDrag(event) {
+            if (!artworkDismissDrag ||
+                artworkDismissDrag.pointerId !== event.pointerId ||
+                !window.matchMedia("(max-width: 1024px)").matches ||
+                artworkZoomScale !== 1) {
+                return false;
+            }
+
+            var deltaX = event.clientX - artworkDismissDrag.x;
+            var deltaY = event.clientY - artworkDismissDrag.y;
+            if (!artworkDismissDrag.isDragging) {
+                if (Math.abs(deltaX) >= 12 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+                    artworkDismissDrag = null;
+                    return false;
+                }
+                if (deltaY < 8 || deltaY < Math.abs(deltaX) * 1.15) {
+                    return false;
+                }
+                artworkDismissDrag.isDragging = true;
+            }
+
+            artworkDismissDrag.deltaY = Math.max(0, deltaY);
+            artworkGestureHandled = true;
+            artworkPost.style.transform =
+                "translate3d(0, " + artworkDismissDrag.deltaY + "px, 0)";
+            artworkPost.style.opacity = String(getArtworkDismissOpacity(artworkDismissDrag.deltaY));
+            event.preventDefault();
+            return true;
+        }
+
+        function finishArtworkDismissDrag(event, drag) {
+            if (!drag || !drag.isDragging) {
+                return false;
+            }
+
+            artworkDismissDrag = null;
+            artworkSwipeStart = null;
+            artworkPanStart = null;
+            artworkGestureHandled = false;
+            suppressArtworkClick = true;
+            window.setTimeout(function () {
+                suppressArtworkClick = false;
+            }, 0);
+
+            var dismissThreshold = Math.max(100, window.innerHeight * 0.18);
+            if (event.type === "pointerup" &&
+                window.matchMedia("(max-width: 1024px)").matches &&
+                artworkZoomScale === 1 &&
+                drag.deltaY >= dismissThreshold) {
+                closeArtworkPreview(drag.deltaY);
+            } else {
+                animateArtworkPostBack(drag.deltaY);
+            }
+            return true;
         }
 
         function setArtworkZoom(scale, anchorX, anchorY) {
@@ -410,11 +629,16 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function positionArtworkCounter() {
-            if (window.matchMedia("(max-width: 1024px)").matches) {
-                artworkDetails.insertBefore(artworkCounter, artworkDetails.firstChild);
-            } else {
-                artworkArea.appendChild(artworkCounter);
+            if (!artworkMeta) {
+                artworkMeta = document.createElement("div");
+                artworkMeta.className = "wm-lightbox-meta";
+                artworkDetails.insertBefore(artworkMeta, artworkDetails.firstChild);
+                if (artworkArtist) {
+                    artworkMeta.appendChild(artworkArtist);
+                }
             }
+
+            artworkMeta.appendChild(artworkCounter);
         }
 
         function updateArtworkDescriptionMode() {
@@ -422,6 +646,69 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkDescription.setAttribute("role", "button");
             artworkDescription.tabIndex = 0;
             artworkDescription.setAttribute("aria-expanded", String(isExpanded));
+        }
+
+        function updateArtworkThumbnailStrip() {
+            artworkThumbnailsToggle.setAttribute("aria-checked", String(artworkThumbnailsEnabled));
+            artworkThumbnailStrip.hidden = !artworkThumbnailsEnabled;
+            artworkPost.classList.toggle("has-thumbnail-strip", artworkThumbnailsEnabled);
+            updateArtworkThumbnailPosition();
+            while (artworkThumbnailStrip.firstChild) {
+                artworkThumbnailStrip.removeChild(artworkThumbnailStrip.firstChild);
+            }
+            if (!artworkThumbnailsEnabled) {
+                return;
+            }
+
+            var firstIndex = Math.max(0, activeArtworkIndex - 2);
+            var lastIndex = Math.min(artworkPosts.length - 1, activeArtworkIndex + 2);
+            for (var index = firstIndex; index <= lastIndex; index += 1) {
+                var post = artworkPosts[index];
+                var thumbnailButton = document.createElement("button");
+                thumbnailButton.type = "button";
+                thumbnailButton.className = "wm-lightbox-thumbnail";
+                thumbnailButton.dataset.artworkIndex = String(index);
+                thumbnailButton.style.gridColumnStart = String(3 + index - activeArtworkIndex);
+                thumbnailButton.setAttribute("aria-pressed", String(index === activeArtworkIndex));
+                var counterLabel = artworkDialog.getAttribute(
+                    "data-counter-label-" + (isEnglishPage ? "en" : "pl")
+                ) || (isEnglishPage ? "Artwork" : "Praca");
+                var thumbnailLabel = isEnglishPage
+                    ? (counterLabel === "Page" ? "page" : "artwork")
+                    : (counterLabel === "Strona" ? "stronę" : "pracę");
+                thumbnailButton.setAttribute(
+                    "aria-label",
+                    (isEnglishPage ? "Show " : "Pokaż ") + thumbnailLabel + " " +
+                    (index + 1) + ": " + post.title
+                );
+                if (index === activeArtworkIndex) {
+                    thumbnailButton.classList.add("is-current");
+                }
+
+                var thumbnailImage = document.createElement("img");
+                thumbnailImage.alt = "";
+                (function (button, image, source) {
+                    function updateOrientation() {
+                        if (!image.naturalWidth || !image.naturalHeight) {
+                            return;
+                        }
+
+                        button.dataset.orientation = image.naturalWidth > image.naturalHeight
+                            ? "landscape"
+                            : image.naturalHeight > image.naturalWidth
+                                ? "portrait"
+                                : "square";
+                    }
+
+                    image.addEventListener("load", updateOrientation);
+                    image.src = source;
+                    if (image.complete) {
+                        updateOrientation();
+                    }
+                })(thumbnailButton, thumbnailImage, post.source);
+                thumbnailButton.appendChild(thumbnailImage);
+                artworkThumbnailStrip.appendChild(thumbnailButton);
+            }
         }
 
         function freezeDesktopArtworkControls() {
@@ -436,19 +723,20 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             var toolbarRect = artworkToolbar.getBoundingClientRect();
+            var toolbarPosition = positions.get(artworkToolbar);
             artworkToolbar.style.position = "fixed";
-            artworkToolbar.style.top = toolbarRect.top + "px";
-            artworkToolbar.style.left = toolbarRect.left + "px";
+            artworkToolbar.style.top = toolbarPosition.top + "px";
+            artworkToolbar.style.left = toolbarPosition.left + "px";
             artworkToolbar.style.right = "auto";
             artworkToolbar.style.bottom = "auto";
             artworkToolbar.style.width = toolbarRect.width + "px";
             artworkToolbar.style.height = toolbarRect.height + "px";
 
             [previousArtworkButton, nextArtworkButton].forEach(function (button) {
-                var buttonRect = button.getBoundingClientRect();
+                var buttonPosition = positions.get(button);
                 button.style.position = "fixed";
-                button.style.top = buttonRect.top + "px";
-                button.style.left = buttonRect.left + "px";
+                button.style.top = buttonPosition.top + "px";
+                button.style.left = buttonPosition.left + "px";
                 button.style.right = "auto";
                 button.style.bottom = "auto";
             });
@@ -460,13 +748,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!positions || !artworkDetails.classList.contains("is-description-expanded")) {
                 return;
             }
-
-            positions.forEach(function (position, element) {
-                var rect = element.getBoundingClientRect();
-                element.style.transform =
-                    "translate(" + (position.left - rect.left) + "px, " +
-                    (position.top - rect.top) + "px)";
-            });
 
             if (isDesktopArtworkFullscreen()) {
                 artworkPost.classList.remove("has-toolbar-overlap");
@@ -515,7 +796,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (artworkControlPositions) {
                     alignDesktopArtworkControls(artworkControlPositions);
                 }
-                showArtworkInterface();
+                updateArtworkThumbnailPosition();
                 return;
             }
 
@@ -527,7 +808,7 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkArea.style.removeProperty("--artwork-mask-end");
             unfreezeDesktopArtworkControls();
             artworkControlPositions = null;
-            showArtworkInterface();
+            updateArtworkThumbnailPosition();
         }
 
         function handleArtworkMenuDragStart(event) {
@@ -588,11 +869,16 @@ document.addEventListener("DOMContentLoaded", function () {
                         x: event.clientX,
                         y: event.clientY
                     };
+                    startArtworkDismissDrag(event);
                     artworkPanStart = artworkZoomScale > 1
                         ? { pointerId: event.pointerId, x: event.clientX, y: event.clientY, panX: artworkPanX, panY: artworkPanY }
                         : null;
                     artworkGestureHandled = false;
                 } else {
+                    if (artworkDismissDrag && artworkDismissDrag.isDragging) {
+                        animateArtworkPostBack(artworkDismissDrag.deltaY);
+                    }
+                    artworkDismissDrag = null;
                     artworkSwipeStart = null;
                     artworkPanStart = null;
                     artworkGestureHandled = true;
@@ -636,6 +922,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 x: event.clientX,
                 y: event.clientY
             };
+            startArtworkDismissDrag(event);
 
             artworkArea.setPointerCapture(event.pointerId);
         }
@@ -682,6 +969,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            moveArtworkDismissDrag(event);
+
             if (!isTouchPointer) {
                 return;
             }
@@ -693,6 +982,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     lastArtworkTouchTime = Date.now();
                 }
 
+                var touchDismissDrag = artworkDismissDrag &&
+                    artworkDismissDrag.pointerId === event.pointerId
+                    ? artworkDismissDrag
+                    : null;
                 artworkPointers.delete(event.pointerId);
                 if (artworkPointers.size < 2) {
                     artworkPinchStart = null;
@@ -703,6 +996,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     artworkSwipeStart = null;
                     artworkPanStart = null;
                     artworkGestureHandled = false;
+                    artworkDismissDrag = null;
+
+                    if (finishArtworkDismissDrag(event, touchDismissDrag)) {
+                        return;
+                    }
 
                     if (event.type === "pointerup" &&
                         !touchGestureHandled && touchSwipe &&
@@ -725,6 +1023,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     suppressArtworkClick = true;
                 }
                 return;
+            }
+
+            if (artworkDismissDrag && artworkDismissDrag.pointerId === event.pointerId) {
+                var mouseDismissDrag = artworkDismissDrag;
+                artworkDismissDrag = null;
+                if (finishArtworkDismissDrag(event, mouseDismissDrag)) {
+                    return;
+                }
             }
 
             if (artworkPanStart && artworkPanStart.pointerId === event.pointerId) {
@@ -817,6 +1123,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function setArtworkMenuOpen(isOpen) {
+            if (isOpen &&
+                isDesktopArtworkFullscreen() &&
+                artworkDialog.classList.contains("is-interface-hidden")) {
+                return;
+            }
+
             artworkMenuToggle.setAttribute("aria-expanded", String(isOpen));
             window.clearTimeout(artworkMenuCloseTimer);
             if (isDesktopArtworkFullscreen()) {
@@ -860,9 +1172,6 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkMenu.classList.remove("is-open");
             artworkMenu.querySelector(".wm-lightbox-menu-backdrop").style.removeProperty("opacity");
             artworkMenu.querySelector(".wm-lightbox-menu-sheet").style.removeProperty("transform");
-            if (!isOpen && isDesktopArtworkFullscreen()) {
-                showArtworkInterface();
-            }
         }
 
         function getArtworkFullscreenElement() {
@@ -870,8 +1179,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function setArtworkFullscreenState(isFullscreen) {
+            var wasFullscreen = artworkDialog.classList.contains("is-fullscreen-preview");
+            var preserveHiddenInterface = isFullscreen &&
+                wasFullscreen &&
+                artworkDialog.classList.contains("is-interface-hidden");
             artworkDialog.classList.toggle("is-fullscreen-preview", isFullscreen);
-            artworkDialog.classList.remove("is-interface-hidden");
+            positionArtworkCounter();
+            if (!preserveHiddenInterface) {
+                artworkDialog.classList.remove("is-interface-hidden");
+            }
             updateArtworkDescriptionMode();
             artworkFullscreenToggle.setAttribute("aria-pressed", String(isFullscreen));
             var label = isFullscreen
@@ -882,9 +1198,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (artworkDialogImage.naturalWidth) {
                 fitArtworkPreview();
             }
-            if (isFullscreen) {
+            if (isFullscreen && !preserveHiddenInterface) {
                 showArtworkInterface();
             }
+            updateArtworkThumbnailPosition();
         }
 
         function enterArtworkFullscreen() {
@@ -970,17 +1287,50 @@ document.addEventListener("DOMContentLoaded", function () {
             positionArtworkCounter();
             fitArtworkPreview();
             artworkTitle.textContent = post.title;
+            if (artworkArtist && artworkArtistName && artworkArtistHandle) {
+                var artistHandle = post.artistHandle.trim();
+                if (artistHandle && artistHandle.charAt(0) !== "@") {
+                    artistHandle = "@" + artistHandle;
+                }
+                artworkArtistName.textContent = post.artistName;
+                artworkArtistName.hidden = !post.artistName;
+                artworkArtistHandle.textContent = artistHandle;
+                artworkArtistHandle.hidden = !artistHandle;
+                artworkArtistHandle.removeAttribute("href");
+                artworkArtistHandle.removeAttribute("target");
+                artworkArtistHandle.removeAttribute("rel");
+                if (post.artistUrl.trim()) {
+                    try {
+                        var artistUrl = new URL(post.artistUrl);
+                        if (artistUrl.protocol !== "http:" && artistUrl.protocol !== "https:") {
+                            throw new Error("Artist profile URLs must use HTTP or HTTPS.");
+                        }
+                        artworkArtistHandle.href = artistUrl.href;
+                        artworkArtistHandle.target = "_blank";
+                        artworkArtistHandle.rel = "noopener noreferrer";
+                    } catch (error) {
+                        console.error("Could not use the artist profile URL:", post.artistUrl, error);
+                    }
+                }
+                artworkArtist.hidden = !post.artistName && !post.artistHandle;
+            }
             artworkDescription.textContent = post.description;
             artworkDetails.classList.remove("is-description-expanded");
             artworkPost.classList.remove("is-description-expanded");
-            artworkDialog.classList.remove("is-interface-hidden");
+            if (!isDesktopArtworkFullscreen()) {
+                artworkDialog.classList.remove("is-interface-hidden");
+            }
             artworkPost.classList.remove("has-toolbar-overlap");
             artworkArea.style.removeProperty("--artwork-mask-start");
             artworkArea.style.removeProperty("--artwork-mask-end");
             updateArtworkDescriptionMode();
+            var artworkCounterLabel = artworkDialog.getAttribute(
+                "data-counter-label-" + (isEnglishPage ? "en" : "pl")
+            ) || (isEnglishPage ? "Artwork" : "Praca");
             artworkCounter.textContent = isEnglishPage
-                ? "Artwork " + (activeArtworkIndex + 1) + " of " + artworkPosts.length
-                : "Praca " + (activeArtworkIndex + 1) + " z " + artworkPosts.length;
+                ? artworkCounterLabel + " " + (activeArtworkIndex + 1) + " of " + artworkPosts.length
+                : artworkCounterLabel + " " + (activeArtworkIndex + 1) + " z " + artworkPosts.length;
+            updateArtworkThumbnailStrip();
             artworkDownloadLink.href = post.source;
             artworkDownloadLink.download = post.source.split("/").pop().split("?")[0];
             artworkSocialLinks.forEach(function (link) {
@@ -1006,7 +1356,8 @@ document.addEventListener("DOMContentLoaded", function () {
             setArtworkMenuOpen(false);
 
             if (artworkDialog.open) {
-                setProjectMediaHash(isProjectPopup ? "/dodatki/" + post.slug : "/" + post.slug, true);
+                var mediaRoute = getArtworkMediaRoute(post.button) || "dodatki";
+                setProjectMediaHash(isProjectPopup ? "/" + mediaRoute + "/" + post.slug : "/" + post.slug, true);
             }
 
             if (animate) {
@@ -1016,12 +1367,13 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-        function closeArtworkPreview() {
+        function closeArtworkPreview(dismissY) {
             if (!artworkDialog.open || artworkIsClosing) {
                 return;
             }
 
             artworkIsClosing = true;
+            var dismissOffset = Number.isFinite(dismissY) ? Math.max(0, dismissY) : 0;
             exitArtworkFullscreen();
             resetArtworkZoom();
             artworkDetails.classList.remove("is-description-expanded");
@@ -1032,16 +1384,31 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkControlPositions = null;
             updateArtworkDescriptionMode();
             var duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
-            var animation = artworkDialog.animate(
-                [
-                    { opacity: 1 },
-                    { opacity: 0 }
-                ],
-                { duration: duration, easing: "ease", fill: "forwards" }
-            );
+            var animation = dismissOffset
+                ? artworkPost.animate(
+                    [
+                        {
+                            transform: "translate3d(0, " + dismissOffset + "px, 0)",
+                            opacity: getArtworkDismissOpacity(dismissOffset)
+                        },
+                        {
+                            transform: "translate3d(0, " + Math.max(window.innerHeight, dismissOffset + 80) + "px, 0)",
+                            opacity: 0
+                        }
+                    ],
+                    { duration: duration, easing: "ease", fill: "forwards" }
+                )
+                : artworkDialog.animate(
+                    [
+                        { opacity: 1 },
+                        { opacity: 0 }
+                    ],
+                    { duration: duration, easing: "ease", fill: "forwards" }
+                );
 
             animation.onfinish = function () {
                 animation.cancel();
+                clearArtworkDismissVisual();
                 artworkIsClosing = false;
                 artworkDialog.close();
             };
@@ -1050,13 +1417,22 @@ document.addEventListener("DOMContentLoaded", function () {
         function openArtworkRoute(suffix) {
             var route = suffix.replace(/^\/+/, "");
             var routeParts = route.split("/");
-            var isExtrasRoute = isProjectPopup && routeParts[0] === "dodatki";
+            var selectedTab = null;
             if (isProjectPopup) {
-                var tab = isExtrasRoute ? tabs[1] : tabs[0];
-                selectMediaTab(tab, false);
+                selectedTab = tabs.find(function (item) {
+                    return getMediaTabRoute(item) === routeParts[0];
+                }) || tabs[0];
+                selectMediaTab(selectedTab, false);
             }
 
-            if ((isExtrasRoute && routeParts[1]) || (!isProjectPopup && routeParts[0])) {
+            var selectedPanel = selectedTab && panels.find(function (panel) {
+                return panel.id === selectedTab.getAttribute("aria-controls");
+            });
+            var hasArtworkRoute = isProjectPopup
+                ? Boolean(routeParts[1] && selectedPanel && selectedPanel.querySelector(".wm-artwork-button"))
+                : Boolean(routeParts[0]);
+
+            if (hasArtworkRoute) {
                 var slug;
                 try {
                     slug = decodeURIComponent(isProjectPopup ? routeParts.slice(1).join("/") : routeParts.join("/"));
@@ -1104,18 +1480,22 @@ document.addEventListener("DOMContentLoaded", function () {
             if (projectPopup) {
                 projectPopup.classList.remove("active");
             }
+            artworkThumbnailsEnabled = artworkThumbnailsPreference;
+            artworkDialog.classList.remove("is-interface-hidden");
             showArtworkPost(artworkIndex, false);
             if (!artworkDialog.open) {
                 artworkDialog.showModal();
             }
+            updateArtworkThumbnailPosition();
             toggleBodyScrollOff();
             if (window.matchMedia("(max-width: 1024px)").matches) {
                 enterArtworkFullscreen();
             } else {
                 setArtworkFullscreenState(false);
             }
+            var mediaRoute = getArtworkMediaRoute(artworkPosts[artworkIndex].button) || "dodatki";
             setProjectMediaHash(isProjectPopup
-                ? "/dodatki/" + artworkPosts[artworkIndex].slug
+                ? "/" + mediaRoute + "/" + artworkPosts[artworkIndex].slug
                 : "/" + artworkPosts[artworkIndex].slug, false);
         }
 
@@ -1165,13 +1545,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     toggleArtworkInterface();
                 }
             });
-            artworkDialog.addEventListener("pointermove", function (event) {
-                if (event.pointerType === "mouse") {
-                    showArtworkInterface();
-                }
-            });
-            artworkDialog.addEventListener("focusin", showArtworkInterface);
-
             artworkButtons.forEach(function (button) {
                 button.addEventListener("click", function () {
                     var artworkIndex = artworkPosts.findIndex(function (post) {
@@ -1189,6 +1562,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
             nextArtworkButton.addEventListener("click", function () {
                 showArtworkPost(activeArtworkIndex + 1, true);
+            });
+
+            artworkThumbnailsToggle.addEventListener("click", function () {
+                artworkThumbnailsEnabled = !artworkThumbnailsEnabled;
+                artworkThumbnailsPreference = artworkThumbnailsEnabled;
+                saveArtworkThumbnailsPreference(artworkThumbnailsEnabled);
+                updateArtworkThumbnailStrip();
+                fitArtworkPreview();
+            });
+
+            artworkThumbnailStrip.addEventListener("click", function (event) {
+                var thumbnailButton = event.target.closest(".wm-lightbox-thumbnail");
+                if (!thumbnailButton || !artworkThumbnailStrip.contains(thumbnailButton)) {
+                    return;
+                }
+                showArtworkPost(Number(thumbnailButton.dataset.artworkIndex), true);
             });
 
             artworkMenuToggle.addEventListener("click", function () {
@@ -1231,7 +1620,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             artworkMenu.addEventListener("click", function (event) {
-                var clickedItem = event.target.closest('[role="menuitem"]');
+                var clickedItem = event.target.closest('[role="menuitem"], [role="menuitemcheckbox"]');
                 if (clickedItem && clickedItem.getAttribute("aria-disabled") !== "true") {
                     setArtworkMenuOpen(false);
                 }
@@ -1281,11 +1670,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (parentPopupWasActive && projectPopup) {
                     projectPopup.classList.add("active");
                 }
+                var mediaRoute = getArtworkMediaRoute(activeArtworkButton) || "dodatki";
                 var artworkHashPrefix = isProjectPopup
-                    ? "#" + galleryRoute + "/dodatki/"
+                    ? "#" + galleryRoute + "/" + mediaRoute + "/"
                     : "#" + galleryRoute + "/";
                 if (window.location.hash.indexOf(artworkHashPrefix) === 0) {
-                    setProjectMediaHash(isProjectPopup ? "/dodatki" : "", true);
+                    setProjectMediaHash(isProjectPopup ? "/" + mediaRoute : "", true);
                 }
                 toggleBodyScrollOn();
                 if (activeArtworkButton) {
@@ -1298,7 +1688,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                showArtworkInterface();
                 if (event.key === "Escape") {
                     event.preventDefault();
                     if (!artworkMenu.hidden) {
@@ -1306,7 +1695,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         artworkMenuToggle.focus();
                         return;
                     }
-                    if (getArtworkFullscreenElement() === artworkFullscreenTarget) {
+                    if (artworkDialog.classList.contains("is-fullscreen-preview")) {
                         exitArtworkFullscreen();
                         return;
                     }
@@ -1321,10 +1710,17 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (isProjectPopup) {
-                window.openProjectMediaRoute = openArtworkRoute;
+                projectMediaRouteHandlers[projectPopup.id] = openArtworkRoute;
             } else {
                 window.openGalleryMediaRoute = openArtworkRoute;
             }
         }
     });
+
+    window.openProjectMediaRoute = function (suffix, popupId) {
+        var routeHandler = projectMediaRouteHandlers[popupId];
+        if (routeHandler) {
+            routeHandler(suffix);
+        }
+    };
 });

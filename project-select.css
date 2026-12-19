@@ -48,6 +48,13 @@
   height: 50px;
 }
 
+.artwork-type-picker {
+  grid-column: 1 / -1;
+  width: min(100%, 320px);
+  min-width: 0;
+  margin: 0 0 12px;
+}
+
 .season-picker-trigger {
   position: relative;
   display: flex;
@@ -67,6 +74,38 @@
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.season-picker-label {
+  min-width: 0;
+}
+
+.artwork-type-picker .season-picker-trigger {
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 16px;
+  text-align: left;
+}
+
+.artwork-type-picker .season-picker-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.season-picker-filter-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.artwork-type-picker .season-picker-options {
+  width: 100%;
+  min-width: 0;
+}
+
+.artwork-type-picker .season-picker-option {
+  white-space: normal;
 }
 
 .season-picker-trigger:focus,

@@ -129,8 +129,37 @@
     padding: 0;
 }
 
+.wm-project-media .wm-extras-panel {
+    gap: 1px;
+}
+
+.wm-project-media .wm-extras-panel .wm-artwork-button {
+    aspect-ratio: 3 / 4;
+    border: 0;
+    border-radius: 0;
+}
+
+@media (max-width: 1024px) {
+    .popup:not(#popup-gallery) .wm-project-media {
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    .popup:not(#popup-gallery) .content {
+        scrollbar-width: none;
+    }
+
+    .popup:not(#popup-gallery) .content::-webkit-scrollbar {
+        display: none;
+    }
+}
+
 @media (max-width: 640px) {
-    .wm-extras-panel {
+    .wm-project-media .wm-extras-panel {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-artworks-preview.wm-extras-panel {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 

@@ -1,5 +1,6 @@
 var projectRoutes = {
     "prod/wm": "popup-8",
+    "kom/wm-komiks": "popup-20",
     "prod/mg": "popup-9",
     "prod/uvr": "popup-10",
     "prod/ow": "popup-11",
@@ -41,10 +42,13 @@ function openProjectFromHash(hashValue) {
     popup.classList.add("active");
     toggleBodyScrollOff();
 
-    if (popupId === "popup-8" && !isDetailsRoute &&
-        (routeSuffix === "/filmy" || routeSuffix === "/dodatki" || routeSuffix.indexOf("/dodatki/") === 0) &&
+    if ((popupId === "popup-8" || popupId === "popup-20") && !isDetailsRoute &&
+        (routeSuffix === "/filmy" || routeSuffix === "/dodatki" ||
+            routeSuffix.indexOf("/dodatki/") === 0 ||
+            (popupId === "popup-20" &&
+                (routeSuffix === "/strony" || routeSuffix.indexOf("/strony/") === 0))) &&
         typeof window.openProjectMediaRoute === "function") {
-        window.openProjectMediaRoute(routeSuffix);
+        window.openProjectMediaRoute(routeSuffix, popupId);
     }
 
     if (popupId === "popup-gallery" && typeof window.openGalleryMediaRoute === "function") {

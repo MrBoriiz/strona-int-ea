@@ -5,11 +5,14 @@
     const arrow = document.createElement("span");
     const listbox = document.createElement("div");
     const isSeasonPicker = select.matches("select.season");
+    const isArtworkTypePicker = select.matches("select.artwork-type-filter");
     const pickerType = isSeasonPicker ? "season-picker" : "artwork-type-picker";
     const pickerId = `${pickerType}-${select.id || "select"}-${document.querySelectorAll(".season-picker").length}`;
 
     picker.className = isSeasonPicker ? "season-picker" : "season-picker artwork-type-picker";
     trigger.className = "season-picker-trigger";
+    const label = document.createElement("span");
+    label.className = "season-picker-label";
     trigger.type = "button";
     trigger.setAttribute("aria-haspopup", "listbox");
     trigger.setAttribute("aria-expanded", "false");
@@ -22,6 +25,23 @@
     listbox.setAttribute("role", "listbox");
     listbox.setAttribute("aria-labelledby", `${pickerId}-trigger`);
     trigger.id = `${pickerId}-trigger`;
+
+    if (isArtworkTypePicker) {
+      const filterIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const filterPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      filterIcon.classList.add("season-picker-filter-icon");
+      filterIcon.setAttribute("aria-hidden", "true");
+      filterIcon.setAttribute("focusable", "false");
+      filterIcon.setAttribute("viewBox", "0 0 24 24");
+      filterPath.setAttribute("d", "M4 5h16l-6.2 7v5.5l-3.6 1.8V12L4 5Z");
+      filterPath.setAttribute("fill", "none");
+      filterPath.setAttribute("stroke", "currentColor");
+      filterPath.setAttribute("stroke-linecap", "round");
+      filterPath.setAttribute("stroke-linejoin", "round");
+      filterPath.setAttribute("stroke-width", "1.8");
+      filterIcon.append(filterPath);
+      trigger.append(filterIcon);
+    }
 
     const options = Array.from(select.options).map((option, index) => {
       const item = document.createElement("div");
@@ -41,7 +61,7 @@
 
     function syncSelection() {
       const selectedOption = select.options[select.selectedIndex];
-      trigger.firstChild.textContent = selectedOption?.textContent || "";
+      label.textContent = selectedOption?.textContent || "";
       options.forEach((option, index) => {
         const selected = index === select.selectedIndex;
         option.setAttribute("aria-selected", String(selected));
@@ -74,7 +94,7 @@
       trigger.focus();
     }
 
-    trigger.append(document.createTextNode(""), arrow);
+    trigger.append(label, arrow);
     picker.append(trigger, listbox);
     select.before(picker);
     picker.append(select);

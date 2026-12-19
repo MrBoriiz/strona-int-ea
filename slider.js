@@ -10,6 +10,9 @@ document.addEventListener('DOMContentLoaded', function() {
   let pointerStart = null;
   let suppressClick = false;
   let userPaused = false;
+  let overlayOpen = Boolean(
+    document.querySelector('.popup.active, .wm-artwork-dialog[open]')
+  );
   const delay = 5000; // 5 seconds delay for autoplay
   const interactionPause = 10000;
   let autoplayTimeout;
@@ -60,7 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function startAutoplay() {
-    if (userPaused) {
+    if (userPaused || overlayOpen) {
       return;
     }
 
@@ -77,13 +80,36 @@ document.addEventListener('DOMContentLoaded', function() {
     bulletsContainer.classList.add('is-paused');
     interactionResumeTimeout = setTimeout(() => {
       userPaused = false;
-      bulletsContainer.classList.remove('is-paused');
-      sliderContainer.classList.remove('is-paused');
-      startAutoplay();
+      if (!overlayOpen) {
+        bulletsContainer.classList.remove('is-paused');
+        sliderContainer.classList.remove('is-paused');
+        startAutoplay();
+      }
     }, interactionPause);
     bulletsContainer.classList.add('is-paused');
     sliderContainer.classList.add('is-paused');
   }
+
+  function setOverlayOpen(isOpen) {
+    overlayOpen = isOpen;
+    if (overlayOpen) {
+      clearTimeout(autoplayTimeout);
+      bulletsContainer.classList.add('is-paused');
+      sliderContainer.classList.add('is-paused');
+      return;
+    }
+
+    if (!userPaused) {
+      bulletsContainer.classList.remove('is-paused');
+      sliderContainer.classList.remove('is-paused');
+      startAutoplay();
+    }
+  }
+
+  document.addEventListener('project-overlay-change', function(event) {
+    setOverlayOpen(Boolean(event.detail && event.detail.isOpen));
+  });
+  setOverlayOpen(overlayOpen);
 
   bullets.forEach((bullet, index) => {
     bullet.addEventListener('click', function() {
