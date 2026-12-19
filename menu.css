@@ -406,6 +406,7 @@
   --navbar-inset: clamp(12px, 2vw, 24px);
   --navbar-control-size: 50px;
   --navbar-control-gap: 6px;
+  --navbar-control-half-size: 25px;
 }
 
 .navbar {
@@ -651,6 +652,7 @@ body > .menu-btn,
     --navbar-inset: 12px;
     --navbar-control-size: 44px;
     --navbar-control-gap: 4px;
+    --navbar-control-half-size: 22px;
   }
 
   .menu-btn,

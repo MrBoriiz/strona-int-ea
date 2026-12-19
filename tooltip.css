@@ -157,15 +157,22 @@
     /* Tooltip text */
     .tooltip2 .tooltiptext{
       visibility: hidden;
-      width: 120px;
+      box-sizing: border-box;
+      width: max-content;
+      max-width: calc(100vw - 24px);
       background-color: #070709;
-      right: 110px;
+      right: calc(
+        var(--navbar-inset) + var(--navbar-control-size) + var(--navbar-control-size) +
+        var(--navbar-control-gap) + var(--navbar-control-gap) + var(--navbar-control-half-size)
+      );
       top: 80px;
       text-align: center;
-      padding: 5px 0;
+      padding: 8px 12px;
       border-radius: 4px;
       position: fixed;
+      z-index: 12;
       opacity: 0;
+      transform: translateX(50%);
       transition: all 0.2s ease-in-out;
     }
   
@@ -181,11 +188,13 @@
     }
   
     .tooltip2 .tooltiptext h1{
-      position: relative;
-      font-size: 1.5em;
+      position: static;
+      left: auto;
+      margin: 0;
+      padding: 0;
+      font-size: 14px;
       font-weight: 600;
-      padding: 5px;
-      left: 0px;
+      line-height: 1.3;
     }
 
     @media only screen and (min-width: 360px) and (max-width: 600px) {

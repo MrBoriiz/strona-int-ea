@@ -1170,6 +1170,8 @@ a {
 }
 
 .wm-project-media {
+  position: relative;
+  z-index: 1;
   margin: 0 clamp(20px, 4vw, 48px);
   text-align: left;
 }
@@ -2066,8 +2068,9 @@ a {
     padding: 10px max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
   }
 
-  .wm-lightbox-post.has-thumbnail-strip .wm-lightbox-details::before {
-    inset: 0;
+  .wm-lightbox-post.has-thumbnail-strip .wm-lightbox-details:has(.wm-lightbox-title:empty):has(.wm-lightbox-description:empty) {
+    padding-top: 48px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
 
   .wm-lightbox-post.has-thumbnail-strip .wm-lightbox-details.is-description-expanded {
@@ -2083,6 +2086,11 @@ a {
     pointer-events: none;
   }
 
+  .wm-lightbox-post.has-thumbnail-strip .wm-lightbox-details::before,
+  .wm-lightbox-details:has(.wm-lightbox-title:empty):has(.wm-lightbox-description:empty)::before {
+    inset: 0;
+  }
+
   .wm-lightbox-details.is-description-expanded {
     max-height: 65dvh;
   }
@@ -2094,6 +2102,7 @@ a {
   }
 
   .wm-lightbox-description,
+  .wm-lightbox-artist,
   .wm-lightbox-counter {
     position: relative;
     z-index: 1;
