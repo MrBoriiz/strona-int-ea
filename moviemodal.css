@@ -2297,6 +2297,10 @@ a.wm-lightbox-author-item:focus-visible {
 }
 
 @media (max-width: 1024px) {
+  .wm-artwork-dialog {
+    --artwork-viewport-height: 100dvh;
+  }
+
   .wm-artwork-button,
   .wm-artwork-dialog button,
   .wm-artwork-dialog a {
@@ -2312,7 +2316,7 @@ a.wm-lightbox-author-item:focus-visible {
     inset: 0;
     width: 100vw;
     max-width: none;
-    height: 100dvh;
+    height: var(--artwork-viewport-height, 100dvh);
     max-height: none;
     margin: 0;
     overflow: hidden;
@@ -2339,7 +2343,7 @@ a.wm-lightbox-author-item:focus-visible {
     display: block;
     width: 100%;
     max-width: none;
-    height: 100dvh;
+    height: var(--artwork-viewport-height, 100dvh);
     background: #000;
   }
 
@@ -2364,18 +2368,18 @@ a.wm-lightbox-author-item:focus-visible {
     inset: 0;
     display: block;
     width: 100vw;
-    height: 100dvh;
+    height: var(--artwork-viewport-height, 100dvh);
   }
 
   .wm-lightbox-artwork-wrap {
     width: 100vw;
-    height: 100dvh;
+    height: var(--artwork-viewport-height, 100dvh);
     max-height: none;
   }
 
   .wm-lightbox-artwork {
     width: 100vw;
-    height: 100dvh;
+    height: var(--artwork-viewport-height, 100dvh);
     max-height: none;
     border-radius: 0;
   }
@@ -2384,7 +2388,7 @@ a.wm-lightbox-author-item:focus-visible {
     width: auto;
     height: auto;
     max-width: 100vw;
-    max-height: 100dvh;
+    max-height: var(--artwork-viewport-height, 100dvh);
     object-fit: contain;
     touch-action: none;
     transform-origin: center;
@@ -2614,9 +2618,10 @@ a.wm-lightbox-author-item:focus-visible {
   }
 
   .wm-lightbox-meta {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
+    width: 100%;
     gap: 12px;
     margin: 0 0 8px;
   }
@@ -2629,13 +2634,37 @@ a.wm-lightbox-author-item:focus-visible {
   }
 
   .wm-lightbox-meta .wm-lightbox-counter-control {
-    order: 0;
+    grid-column: 2;
+    grid-row: 1;
     flex: 0 0 auto;
-    margin: 0;
+    margin-left: auto;
+    margin-right: 0;
   }
 
   .wm-lightbox-meta .wm-lightbox-artist {
+    grid-column: 1;
+    grid-row: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
+  }
+
+  .wm-lightbox-counter-menu {
+    position: fixed;
+    right: 12px;
+    bottom: var(--artwork-counter-menu-bottom, calc(env(safe-area-inset-bottom) + 12px));
+    left: auto;
+    width: 200px;
+    max-width: calc(100vw - 24px);
+    max-height: 220px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 30;
+  }
+
+  .wm-lightbox-counter-input {
+    font-size: 16px;
+    touch-action: manipulation;
   }
 
   .wm-lightbox-toolbar {
@@ -2812,6 +2841,33 @@ a.wm-lightbox-author-item:focus-visible {
     box-sizing: border-box;
   }
 
+  .wm-artwork-dialog.is-fullscreen-preview .wm-lightbox-meta.has-thumbnail-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    width: 100%;
+    gap: 12px;
+  }
+
+  .wm-artwork-dialog.is-fullscreen-preview .wm-lightbox-meta.has-thumbnail-strip > .wm-lightbox-artist {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .wm-artwork-dialog.is-fullscreen-preview .wm-lightbox-meta.has-thumbnail-strip > .wm-lightbox-thumbnail-strip {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    flex: none;
+    width: min(420px, 38vw);
+  }
+
+  .wm-artwork-dialog.is-fullscreen-preview .wm-lightbox-meta.has-thumbnail-strip > .wm-lightbox-counter-control {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
   .wm-artwork-dialog.is-fullscreen-preview .wm-lightbox-thumbnail {
     flex: 0 0 auto;
     width: auto;
@@ -2873,6 +2929,35 @@ a.wm-lightbox-author-item:focus-visible {
     opacity: 0;
     pointer-events: none;
   }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .wm-lightbox-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+  }
+
+  .wm-lightbox-meta .wm-lightbox-artist {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .wm-lightbox-meta .wm-lightbox-counter-control {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: auto;
+  }
+
+}
+
+.wm-artwork-dialog .wm-lightbox-counter-menu {
+  max-width: min(200px, calc(100vw - 24px));
+}
+
+.wm-artwork-dialog .wm-lightbox-counter-input {
+  font-size: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

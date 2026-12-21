@@ -331,12 +331,14 @@ document.addEventListener("DOMContentLoaded", function () {
         artworkCounterForm.className = "wm-lightbox-counter-form";
         artworkCounterInput.id = artworkCounterInputId;
         artworkCounterInput.className = "wm-lightbox-counter-input";
-        artworkCounterInput.type = "number";
+        artworkCounterInput.type = "text";
         artworkCounterInput.min = "1";
         artworkCounterInput.max = "1";
         artworkCounterInput.step = "1";
+        artworkCounterInput.pattern = "[0-9]*";
         artworkCounterInput.required = true;
         artworkCounterInput.inputMode = "numeric";
+        artworkCounterInput.enterKeyHint = "go";
         artworkCounterInput.value = "1";
         artworkCounterInput.setAttribute("aria-label", isEnglishPage
             ? (isPageCounter ? "Page number" : "Artwork number")
@@ -553,7 +555,51 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkDetails.classList.toggle("is-authors-menu-open", isOpen);
         }
 
+        function positionArtworkCounterMenu() {
+            if (!artworkDialog || artworkCounterMenu.hidden) {
+                return;
+            }
+
+            var viewport = window.visualViewport;
+            var viewportLeft = viewport ? viewport.offsetLeft : 0;
+            var viewportTop = viewport ? viewport.offsetTop : 0;
+            var viewportWidth = viewport ? viewport.width : window.innerWidth;
+            var viewportHeight = viewport ? viewport.height : window.innerHeight;
+            var counterRect = artworkCounter.getBoundingClientRect();
+            var menuWidth = Math.min(200, Math.max(0, viewportWidth - 24));
+            var isMobileLayout = window.matchMedia("(max-width: 1024px)").matches;
+            var anchorTop = counterRect.top + viewportTop;
+            var visibleBottom = viewportTop + viewportHeight;
+            var availableAbove = Math.max(0, anchorTop - viewportTop - 8);
+            var menuHeight = isMobileLayout
+                ? Math.min(artworkCounterMenu.scrollHeight, 220, availableAbove)
+                : artworkCounterMenu.scrollHeight;
+            var left = Math.min(
+                Math.max(viewportLeft + 12, counterRect.right + viewportLeft - menuWidth),
+                viewportLeft + viewportWidth - menuWidth - 12
+            );
+            var top = Math.min(
+                anchorTop - menuHeight - 8,
+                visibleBottom - menuHeight - 8
+            );
+            top = Math.max(viewportTop + 8, top);
+
+            artworkCounterMenu.style.setProperty("left", Math.round(left) + "px");
+            artworkCounterMenu.style.setProperty("top", Math.round(top) + "px");
+            artworkCounterMenu.style.setProperty("position", "fixed");
+            artworkCounterMenu.style.setProperty("right", "auto");
+            artworkCounterMenu.style.setProperty("bottom", "auto");
+            artworkCounterMenu.style.setProperty("width", Math.round(menuWidth) + "px");
+            artworkCounterMenu.style.setProperty("max-height", isMobileLayout ? Math.round(menuHeight) + "px" : "none");
+            artworkCounterMenu.style.setProperty("overflow-y", isMobileLayout ? "auto" : "visible");
+            artworkCounterMenu.style.setProperty("z-index", "30");
+        }
+
         function setArtworkCounterMenuOpen(isOpen) {
+            if (isOpen && artworkCounterMenu.parentNode !== artworkDialog) {
+                artworkDialog.appendChild(artworkCounterMenu);
+            }
+
             artworkCounterMenu.hidden = !isOpen;
             artworkCounter.setAttribute("aria-expanded", String(isOpen));
             artworkDetails.classList.toggle("is-counter-menu-open", isOpen);
@@ -562,8 +608,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 artworkCounterInput.max = String(artworkPosts.length);
                 artworkCounterInput.value = String(activeArtworkIndex + 1);
                 artworkCounterInput.setCustomValidity("");
-                artworkCounterInput.focus();
-                artworkCounterInput.select();
+                positionArtworkCounterMenu();
+                artworkCounterInput.focus({ preventScroll: true });
+            } else {
+                artworkCounterMenu.style.removeProperty("left");
+                artworkCounterMenu.style.removeProperty("top");
+                artworkCounterMenu.style.removeProperty("position");
+                artworkCounterMenu.style.removeProperty("right");
+                artworkCounterMenu.style.removeProperty("bottom");
+                artworkCounterMenu.style.removeProperty("width");
+                artworkCounterMenu.style.removeProperty("max-height");
+                artworkCounterMenu.style.removeProperty("overflow-y");
+                artworkCounterMenu.style.removeProperty("z-index");
+                if (artworkCounterMenu.parentNode === artworkDialog) {
+                    artworkCounterControl.appendChild(artworkCounterMenu);
+                }
             }
         }
 
@@ -796,11 +855,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function updateArtworkThumbnailPosition() {
-            if (artworkThumbnailsEnabled && !artworkThumbnailStrip.hidden && isDesktopArtworkFullscreen()) {
+            var isDesktopStrip = artworkThumbnailsEnabled &&
+                !artworkThumbnailStrip.hidden &&
+                isDesktopArtworkFullscreen();
+            if (isDesktopStrip) {
                 artworkMeta.insertBefore(artworkThumbnailStrip, artworkCounterControl);
             } else {
                 artworkPost.appendChild(artworkThumbnailStrip);
             }
+            artworkMeta.classList.toggle("has-thumbnail-strip", isDesktopStrip);
         }
 
         function fitArtworkPreview() {
@@ -1888,6 +1951,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!artworkDialog.open) {
                 artworkDialog.showModal();
             }
+            positionArtworkCounterMenu();
             updateArtworkThumbnailPosition();
             toggleBodyScrollOff();
             if (window.matchMedia("(max-width: 1024px)").matches) {
@@ -1924,13 +1988,32 @@ document.addEventListener("DOMContentLoaded", function () {
             positionArtworkCounter();
             updateArtworkDescriptionMode();
             artworkDialogImage.addEventListener("load", fitArtworkPreview);
+            var isDesktopArtworkViewport = !window.matchMedia("(max-width: 1024px)").matches;
             window.addEventListener("resize", function () {
+                positionArtworkCounterMenu();
+                var isDesktopViewport = !window.matchMedia("(max-width: 1024px)").matches;
+                if (isDesktopViewport !== isDesktopArtworkViewport) {
+                    isDesktopArtworkViewport = isDesktopViewport;
+                    updateArtworkThumbnailPosition();
+                }
                 positionArtworkCounter();
                 updateArtworkDescriptionMode();
-                if (artworkDialog.open) {
-                    fitArtworkPreview();
-                }
             });
+            window.addEventListener("orientationchange", function () {
+                window.setTimeout(positionArtworkCounterMenu, 50);
+                window.setTimeout(positionArtworkCounterMenu, 250);
+                window.setTimeout(function () {
+                    positionArtworkCounter();
+                    updateArtworkThumbnailPosition();
+                    if (artworkDialog.open) {
+                        fitArtworkPreview();
+                    }
+                }, 50);
+            });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", positionArtworkCounterMenu);
+                window.visualViewport.addEventListener("scroll", positionArtworkCounterMenu);
+            }
 
             artworkArea.addEventListener("pointerdown", handleArtworkSwipeStart);
             document.addEventListener("pointermove", handleArtworkPointerMove, { passive: false });
@@ -1978,12 +2061,16 @@ document.addEventListener("DOMContentLoaded", function () {
             artworkCounterInput.addEventListener("input", function () {
                 artworkCounterInput.setCustomValidity("");
             });
+            artworkCounterInput.addEventListener("focus", positionArtworkCounterMenu);
+            artworkCounterInput.addEventListener("blur", function () {
+                window.requestAnimationFrame(positionArtworkCounterMenu);
+            });
 
             artworkCounterStepButtons.forEach(function (stepButton) {
                 stepButton.addEventListener("click", function () {
                     var minimum = Number(artworkCounterInput.min);
                     var maximum = Number(artworkCounterInput.max);
-                    var current = artworkCounterInput.valueAsNumber;
+                    var current = Number(artworkCounterInput.value);
                     if (!Number.isFinite(current)) {
                         current = minimum;
                     }
@@ -1997,7 +2084,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             artworkCounterForm.addEventListener("submit", function (event) {
                 event.preventDefault();
-                var requestedNumber = artworkCounterInput.valueAsNumber;
+                var requestedNumber = Number(artworkCounterInput.value);
                 if (!Number.isInteger(requestedNumber) ||
                     requestedNumber < 1 ||
                     requestedNumber > artworkPosts.length) {
@@ -2013,7 +2100,9 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             document.addEventListener("click", function (event) {
-                if (!artworkCounterMenu.hidden && !artworkCounterControl.contains(event.target)) {
+                if (!artworkCounterMenu.hidden &&
+                    !artworkCounterControl.contains(event.target) &&
+                    !artworkCounterMenu.contains(event.target)) {
                     setArtworkCounterMenuOpen(false);
                 }
             });
