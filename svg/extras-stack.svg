@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 677 678">
+  <defs>
+    <mask id="rear-card-mask" maskUnits="userSpaceOnUse">
+      <rect x="119" y="115" width="542" height="538" rx="50" fill="#fff"/>
+      <rect x="119" y="115" width="495" height="498" rx="50" fill="#000"/>
+    </mask>
+    <mask id="front-card-mask" maskUnits="userSpaceOnUse">
+      <rect x="72" y="75" width="499" height="498" rx="40" fill="#fff"/>
+      <g transform="translate(-47 -39)" fill="#000">
+        <path d="M279 284h40v60h61v42h-61v59h-40v-59h-60v-42h60z"/>
+        <path d="M484 247h36v231h-44V312c-16 14-35 26-57 34v-40c30-12 52-32 65-59z"/>
+      </g>
+    </mask>
+  </defs>
+  <rect x="119" y="115" width="542" height="538" rx="50" fill="#DEDEDE" mask="url(#rear-card-mask)"/>
+  <rect x="72" y="75" width="499" height="498" rx="40" fill="#DEDEDE" mask="url(#front-card-mask)"/>
+</svg>

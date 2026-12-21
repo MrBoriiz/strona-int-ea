@@ -55,6 +55,17 @@ html {
     fill: rgba(255, 255, 255, 0.877);
   }
 
+  .item__border img.item__extras-icon {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    width: 24px;
+    height: 24px;
+    opacity: 0.2;
+    object-fit: contain;
+    z-index: 2;
+  }
+
   .item:hover .item__border svg{
     position: absolute;
     left: 5px;
@@ -246,10 +257,19 @@ html {
     fill: rgba(255, 255, 255, 0.877);
   }
 
+  .gallery .item__border img.item__extras-icon {
+    top: 32px;
+  }
+
   .item:hover .item__border .item__extras-icon {
     top: 32px;
     opacity: 1;
     fill: rgba(255, 255, 255, 0.877);
+  }
+
+  .item:hover .item__border img.item__extras-icon {
+    top: 32px;
+    opacity: 1;
   }
 
   @media (min-width: 1000px) {

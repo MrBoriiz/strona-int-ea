@@ -213,12 +213,13 @@ document.addEventListener("DOMContentLoaded", function () {
         var artworkPost = mediaSection.querySelector(".wm-lightbox-post");
         var artworkTitle = mediaSection.querySelector(".wm-lightbox-title");
         var artworkArtist = mediaSection.querySelector(".wm-lightbox-artist");
-        var artworkArtistName = mediaSection.querySelector(".wm-lightbox-artist-name");
-        var artworkArtistHandle = mediaSection.querySelector(".wm-lightbox-artist-handle");
         var artworkDescription = mediaSection.querySelector(".wm-lightbox-description");
         var artworkDetails = mediaSection.querySelector(".wm-lightbox-details");
         var artworkArea = mediaSection.querySelector(".wm-lightbox-artwork");
         var artworkCounter = mediaSection.querySelector(".wm-lightbox-counter");
+        var artworkCounterControl = document.createElement("div");
+        var artworkCounterMenu = document.createElement("div");
+        var artworkCounterInput = document.createElement("input");
         var artworkMeta = null;
         var artworkToolbar = mediaSection.querySelector(".wm-lightbox-toolbar");
         var artworkMenu = mediaSection.querySelector(".wm-lightbox-menu");
@@ -262,10 +263,201 @@ document.addEventListener("DOMContentLoaded", function () {
             ? profileRoutes[projectPopup.id]
             : mediaSection.dataset.galleryRoute;
 
+        var artworkAuthorsLabel = isEnglishPage ? "Authors" : "Autorzy";
+        artworkArtist.setAttribute("aria-label", artworkAuthorsLabel);
+        var artworkAuthorsToggle = document.createElement("button");
+        var artworkAuthorsIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        var artworkAuthorsIconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        var artworkAuthorsMenu = document.createElement("div");
+        var artworkAuthorsMenuId = "wm-lightbox-authors-menu-" + mediaSections.indexOf(mediaSection);
+        while (artworkArtist.firstChild) {
+            artworkArtist.removeChild(artworkArtist.firstChild);
+        }
+        artworkAuthorsToggle.type = "button";
+        artworkAuthorsToggle.className = "wm-lightbox-authors-toggle";
+        artworkAuthorsToggle.setAttribute("aria-haspopup", "menu");
+        artworkAuthorsToggle.setAttribute("aria-expanded", "false");
+        artworkAuthorsToggle.setAttribute("aria-controls", artworkAuthorsMenuId);
+        artworkAuthorsIcon.setAttribute("viewBox", "0 0 24 24");
+        artworkAuthorsIcon.setAttribute("aria-hidden", "true");
+        artworkAuthorsIconPath.setAttribute("d", "M12 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8ZM5 21a7 7 0 0 1 14 0H5Z");
+        artworkAuthorsIcon.appendChild(artworkAuthorsIconPath);
+        artworkAuthorsToggle.appendChild(artworkAuthorsIcon);
+        var artworkAuthorsToggleLabel = document.createElement("span");
+        artworkAuthorsToggleLabel.textContent = artworkAuthorsLabel;
+        artworkAuthorsToggle.appendChild(artworkAuthorsToggleLabel);
+        artworkAuthorsMenu.id = artworkAuthorsMenuId;
+        artworkAuthorsMenu.className = "wm-lightbox-authors-menu";
+        artworkAuthorsMenu.setAttribute("role", "menu");
+        artworkAuthorsMenu.setAttribute("aria-label", isEnglishPage ? "Artwork authors" : "Autorzy pracy");
+        artworkAuthorsMenu.hidden = true;
+        artworkArtist.appendChild(artworkAuthorsToggle);
+        artworkArtist.appendChild(artworkAuthorsMenu);
+
+        var artworkCounterIndex = mediaSections.indexOf(mediaSection);
+        var artworkCounterMenuId = "wm-lightbox-counter-menu-" + artworkCounterIndex;
+        var artworkCounterTitleId = artworkCounterMenuId + "-title";
+        var artworkCounterInputId = artworkCounterMenuId + "-input";
+        var artworkCounterKind = artworkDialog.getAttribute(
+            "data-counter-label-" + (isEnglishPage ? "en" : "pl")
+        ) || (isEnglishPage ? "Artwork" : "Praca");
+        var isPageCounter = artworkCounterKind === "Page" || artworkCounterKind === "Strona";
+        var artworkCounterPlaceholder = artworkCounter;
+        artworkCounter = document.createElement("button");
+        artworkCounter.type = "button";
+        artworkCounter.className = "wm-lightbox-counter";
+        artworkCounter.setAttribute("aria-live", "polite");
+        artworkCounter.setAttribute("aria-haspopup", "dialog");
+        artworkCounter.setAttribute("aria-expanded", "false");
+        artworkCounter.setAttribute("aria-controls", artworkCounterMenuId);
+
+        artworkCounterControl.className = "wm-lightbox-counter-control";
+        artworkCounterMenu.id = artworkCounterMenuId;
+        artworkCounterMenu.className = "wm-lightbox-counter-menu";
+        artworkCounterMenu.setAttribute("role", "dialog");
+        artworkCounterMenu.setAttribute("aria-modal", "false");
+        artworkCounterMenu.setAttribute("aria-labelledby", artworkCounterTitleId);
+        artworkCounterMenu.hidden = true;
+
+        var artworkCounterTitle = document.createElement("h3");
+        artworkCounterTitle.id = artworkCounterTitleId;
+        artworkCounterTitle.className = "wm-lightbox-authors-title wm-lightbox-counter-menu-title";
+        artworkCounterTitle.textContent = isEnglishPage
+            ? (isPageCounter ? "Go to page" : "Go to artwork")
+            : (isPageCounter ? "Przejdź do strony" : "Przejdź do pracy");
+        artworkCounterMenu.appendChild(artworkCounterTitle);
+
+        var artworkCounterForm = document.createElement("form");
+        artworkCounterForm.className = "wm-lightbox-counter-form";
+        artworkCounterInput.id = artworkCounterInputId;
+        artworkCounterInput.className = "wm-lightbox-counter-input";
+        artworkCounterInput.type = "number";
+        artworkCounterInput.min = "1";
+        artworkCounterInput.max = "1";
+        artworkCounterInput.step = "1";
+        artworkCounterInput.required = true;
+        artworkCounterInput.inputMode = "numeric";
+        artworkCounterInput.value = "1";
+        artworkCounterInput.setAttribute("aria-label", isEnglishPage
+            ? (isPageCounter ? "Page number" : "Artwork number")
+            : (isPageCounter ? "Numer strony" : "Numer pracy"));
+        var artworkCounterInputControl = document.createElement("div");
+        artworkCounterInputControl.className = "wm-lightbox-counter-input-control";
+        var artworkCounterStepButtons = [];
+        [
+            {
+                step: 1,
+                path: "M6 14l6-6 6 6",
+                label: isEnglishPage
+                    ? (isPageCounter ? "Increase page number" : "Increase artwork number")
+                    : (isPageCounter ? "Zwiększ numer strony" : "Zwiększ numer pracy")
+            },
+            {
+                step: -1,
+                path: "M6 10l6 6 6-6",
+                label: isEnglishPage
+                    ? (isPageCounter ? "Decrease page number" : "Decrease artwork number")
+                    : (isPageCounter ? "Zmniejsz numer strony" : "Zmniejsz numer pracy")
+            }
+        ].forEach(function (stepControl) {
+            var stepButton = document.createElement("button");
+            stepButton.type = "button";
+            stepButton.className = "wm-lightbox-counter-step-button";
+            stepButton.dataset.counterStep = String(stepControl.step);
+            stepButton.setAttribute("aria-label", stepControl.label);
+            var stepIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            stepIcon.setAttribute("viewBox", "0 0 24 24");
+            stepIcon.setAttribute("aria-hidden", "true");
+            stepIcon.setAttribute("focusable", "false");
+            var stepPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            stepPath.setAttribute("d", stepControl.path);
+            stepPath.setAttribute("fill", "none");
+            stepPath.setAttribute("stroke", "currentColor");
+            stepPath.setAttribute("stroke-width", "2.5");
+            stepPath.setAttribute("stroke-linecap", "round");
+            stepPath.setAttribute("stroke-linejoin", "round");
+            stepIcon.appendChild(stepPath);
+            stepButton.appendChild(stepIcon);
+            artworkCounterStepButtons.push(stepButton);
+        });
+        artworkCounterInputControl.appendChild(artworkCounterStepButtons[1]);
+        artworkCounterInputControl.appendChild(artworkCounterInput);
+        artworkCounterInputControl.appendChild(artworkCounterStepButtons[0]);
+        var artworkCounterInputRow = document.createElement("div");
+        artworkCounterInputRow.className = "wm-lightbox-counter-input-row";
+        var artworkCounterSubmit = document.createElement("button");
+        artworkCounterSubmit.type = "submit";
+        artworkCounterSubmit.className = "wm-lightbox-counter-submit";
+        artworkCounterSubmit.setAttribute("aria-label", isEnglishPage ? "Go" : "Przejdź");
+        var artworkCounterSubmitIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        artworkCounterSubmitIcon.setAttribute("viewBox", "0 0 24 24");
+        artworkCounterSubmitIcon.setAttribute("aria-hidden", "true");
+        artworkCounterSubmitIcon.setAttribute("focusable", "false");
+        var artworkCounterSubmitPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        artworkCounterSubmitPath.setAttribute("d", "M18 6v5H6m0 0 4-4m-4 4 4 4");
+        artworkCounterSubmitPath.setAttribute("fill", "none");
+        artworkCounterSubmitPath.setAttribute("stroke", "currentColor");
+        artworkCounterSubmitPath.setAttribute("stroke-width", "2");
+        artworkCounterSubmitPath.setAttribute("stroke-linecap", "round");
+        artworkCounterSubmitPath.setAttribute("stroke-linejoin", "round");
+        artworkCounterSubmitIcon.appendChild(artworkCounterSubmitPath);
+        artworkCounterSubmit.appendChild(artworkCounterSubmitIcon);
+        artworkCounterInputRow.appendChild(artworkCounterInputControl);
+        artworkCounterInputRow.appendChild(artworkCounterSubmit);
+        artworkCounterForm.appendChild(artworkCounterInputRow);
+        artworkCounterMenu.appendChild(artworkCounterForm);
+
+        artworkCounterControl.appendChild(artworkCounter);
+        artworkCounterControl.appendChild(artworkCounterMenu);
+        artworkCounterPlaceholder.parentNode.replaceChild(artworkCounterControl, artworkCounterPlaceholder);
+
         artworkButtons.forEach(function (button) {
             var thumbnail = button.querySelector("img");
             if (!thumbnail) {
                 return;
+            }
+
+            var artists = [];
+            if (Object.prototype.hasOwnProperty.call(button.dataset, "artworkArtists")) {
+                try {
+                    var parsedArtists = JSON.parse(button.dataset.artworkArtists);
+                    if (!Array.isArray(parsedArtists)) {
+                        throw new TypeError("Artwork authors must be a JSON array.");
+                    }
+                    artists = parsedArtists.filter(function (artist) {
+                        return artist && typeof artist === "object" &&
+                            (typeof artist.name === "string" || typeof artist.handle === "string");
+                    }).map(function (artist) {
+                        return {
+                            name: typeof artist.name === "string" ? artist.name.trim() : "",
+                            handle: typeof artist.handle === "string" ? artist.handle.trim() : "",
+                            url: typeof artist.url === "string" ? artist.url.trim() : "",
+                            avatar: typeof artist.avatar === "string" ? artist.avatar.trim() : "",
+                            role: typeof artist.role === "string" ? artist.role.trim() : ""
+                        };
+                    }).filter(function (artist) {
+                        return artist.name || artist.handle;
+                    });
+                } catch (error) {
+                    console.error("Could not read the artwork authors for " + (button.dataset.artworkSlug || thumbnail.src) + ".", error);
+                    if (button.dataset.artworkArtistName || button.dataset.artworkArtistHandle) {
+                        artists.push({
+                            name: button.dataset.artworkArtistName || "",
+                            handle: button.dataset.artworkArtistHandle || "",
+                            url: button.dataset.artworkArtistUrl || "",
+                            avatar: button.dataset.artworkArtistAvatar || "",
+                            role: ""
+                        });
+                    }
+                }
+            } else if (button.dataset.artworkArtistName || button.dataset.artworkArtistHandle) {
+                artists.push({
+                    name: button.dataset.artworkArtistName || "",
+                    handle: button.dataset.artworkArtistHandle || "",
+                    url: button.dataset.artworkArtistUrl || "",
+                    avatar: button.dataset.artworkArtistAvatar || "",
+                    role: ""
+                });
             }
 
             artworkPosts.push({
@@ -273,9 +465,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 alt: thumbnail.alt,
                 slug: button.dataset.artworkSlug || thumbnail.src.split("/").pop().replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "_"),
                 title: button.dataset.artworkTitle || thumbnail.alt,
-                artistName: button.dataset.artworkArtistName || "",
-                artistHandle: button.dataset.artworkArtistHandle || "",
-                artistUrl: button.dataset.artworkArtistUrl || "",
+                artists: artists,
                 description: button.dataset.artworkDescription || thumbnail.alt,
                 type: button.dataset.artworkType || button.dataset.artworkLinkType || "",
                 button: button,
@@ -302,22 +492,32 @@ document.addEventListener("DOMContentLoaded", function () {
         artworkThumbnailsToggle.setAttribute("role", "menuitemcheckbox");
         artworkThumbnailsToggle.setAttribute("aria-checked", "false");
         var artworkThumbnailsIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        artworkThumbnailsIcon.setAttribute("viewBox", "0 0 24 24");
+        artworkThumbnailsIcon.setAttribute("viewBox", "0 0 100 72");
         artworkThumbnailsIcon.setAttribute("aria-hidden", "true");
-        var artworkThumbnailsIconBack = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        artworkThumbnailsIconBack.setAttribute("x", "3");
-        artworkThumbnailsIconBack.setAttribute("y", "2.5");
-        artworkThumbnailsIconBack.setAttribute("width", "14");
-        artworkThumbnailsIconBack.setAttribute("height", "15");
-        artworkThumbnailsIconBack.setAttribute("rx", "2");
-        var artworkThumbnailsIconFront = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        artworkThumbnailsIconFront.setAttribute("x", "7");
-        artworkThumbnailsIconFront.setAttribute("y", "6.5");
-        artworkThumbnailsIconFront.setAttribute("width", "14");
-        artworkThumbnailsIconFront.setAttribute("height", "15");
-        artworkThumbnailsIconFront.setAttribute("rx", "2");
-        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconBack);
-        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconFront);
+        var artworkThumbnailsIconCenter = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        artworkThumbnailsIconCenter.setAttribute("x", "27.1");
+        artworkThumbnailsIconCenter.setAttribute("y", "7.9");
+        artworkThumbnailsIconCenter.setAttribute("width", "48.6");
+        artworkThumbnailsIconCenter.setAttribute("height", "57.1");
+        artworkThumbnailsIconCenter.setAttribute("rx", "3");
+        artworkThumbnailsIconCenter.setAttribute("class", "wm-lightbox-icon-fill");
+        var artworkThumbnailsIconLeft = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        artworkThumbnailsIconLeft.setAttribute("x", "6.8");
+        artworkThumbnailsIconLeft.setAttribute("y", "14.5");
+        artworkThumbnailsIconLeft.setAttribute("width", "16.2");
+        artworkThumbnailsIconLeft.setAttribute("height", "44");
+        artworkThumbnailsIconLeft.setAttribute("rx", "1.8");
+        artworkThumbnailsIconLeft.setAttribute("class", "wm-lightbox-icon-fill");
+        var artworkThumbnailsIconRight = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        artworkThumbnailsIconRight.setAttribute("x", "79.6");
+        artworkThumbnailsIconRight.setAttribute("y", "14.5");
+        artworkThumbnailsIconRight.setAttribute("width", "16.2");
+        artworkThumbnailsIconRight.setAttribute("height", "44");
+        artworkThumbnailsIconRight.setAttribute("rx", "1.8");
+        artworkThumbnailsIconRight.setAttribute("class", "wm-lightbox-icon-fill");
+        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconCenter);
+        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconLeft);
+        artworkThumbnailsIcon.appendChild(artworkThumbnailsIconRight);
         artworkThumbnailsToggle.appendChild(artworkThumbnailsIcon);
         var artworkThumbnailsLabel = document.createElement("span");
         artworkThumbnailsLabel.className = "wm-lightbox-thumbnails-label";
@@ -345,6 +545,221 @@ document.addEventListener("DOMContentLoaded", function () {
                 window.history.pushState(null, "", hash);
                 window.dispatchEvent(new PopStateEvent("popstate"));
             }
+        }
+
+        function setArtworkAuthorsMenuOpen(isOpen) {
+            artworkAuthorsMenu.hidden = !isOpen;
+            artworkAuthorsToggle.setAttribute("aria-expanded", String(isOpen));
+            artworkDetails.classList.toggle("is-authors-menu-open", isOpen);
+        }
+
+        function setArtworkCounterMenuOpen(isOpen) {
+            artworkCounterMenu.hidden = !isOpen;
+            artworkCounter.setAttribute("aria-expanded", String(isOpen));
+            artworkDetails.classList.toggle("is-counter-menu-open", isOpen);
+
+            if (isOpen) {
+                artworkCounterInput.max = String(artworkPosts.length);
+                artworkCounterInput.value = String(activeArtworkIndex + 1);
+                artworkCounterInput.setCustomValidity("");
+                artworkCounterInput.focus();
+                artworkCounterInput.select();
+            }
+        }
+
+        function navigateToArtworkCounterIndex(index) {
+            setArtworkCounterMenuOpen(false);
+            showArtworkPost(index, true);
+            artworkCounter.focus();
+        }
+
+        function getArtistSocialPlatform(profileUrl) {
+            if (!profileUrl) {
+                return "";
+            }
+
+            try {
+                var hostname = new URL(profileUrl).hostname.toLowerCase();
+                var platforms = [
+                    { name: "instagram", hosts: ["instagram.com"] },
+                    { name: "threads", hosts: ["threads.net", "threads.com"] },
+                    { name: "x", hosts: ["x.com", "twitter.com"] },
+                    { name: "youtube", hosts: ["youtube.com", "youtu.be"] },
+                    { name: "tiktok", hosts: ["tiktok.com"] }
+                ];
+                var platform = platforms.find(function (item) {
+                    return item.hosts.some(function (host) {
+                        return hostname === host || hostname.endsWith("." + host);
+                    });
+                });
+                return platform ? platform.name : "";
+            } catch (error) {
+                return "";
+            }
+        }
+
+        function createAuthorAvatar(artist) {
+            var avatar = document.createElement("span");
+            avatar.className = "wm-lightbox-author-avatar";
+            avatar.setAttribute("aria-hidden", "true");
+
+            var fallbackIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            fallbackIcon.setAttribute("viewBox", "0 0 24 24");
+            fallbackIcon.setAttribute("focusable", "false");
+            var fallbackPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            fallbackPath.setAttribute("d", "M12 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8ZM5 21a7 7 0 0 1 14 0H5Z");
+            fallbackIcon.appendChild(fallbackPath);
+            avatar.appendChild(fallbackIcon);
+
+            if (artist.avatar) {
+                try {
+                    var avatarUrl = new URL(artist.avatar, document.baseURI);
+                    if (avatarUrl.protocol !== "http:" &&
+                        avatarUrl.protocol !== "https:" &&
+                        avatarUrl.protocol !== "file:") {
+                        throw new Error("Artist avatar paths must use HTTP or HTTPS.");
+                    }
+
+                    var image = document.createElement("img");
+                    image.className = "wm-lightbox-author-avatar-image";
+                    image.alt = "";
+                    image.hidden = true;
+                    image.addEventListener("load", function () {
+                        image.hidden = false;
+                        fallbackIcon.style.display = "none";
+                    });
+                    image.addEventListener("error", function () {
+                        console.error("Could not load the artist profile image:", avatarUrl.href);
+                    });
+                    image.src = avatarUrl.href;
+                    avatar.appendChild(image);
+                } catch (error) {
+                    console.error("Could not use the artist profile image path:", artist.avatar, error);
+                }
+            }
+
+            var platform = getArtistSocialPlatform(artist.url);
+            if (platform) {
+                var badge = document.createElement("span");
+                badge.className = "wm-lightbox-author-platform is-" + platform;
+                badge.setAttribute("aria-hidden", "true");
+
+                var platformIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                platformIcon.setAttribute("viewBox", "0 0 24 24");
+                platformIcon.setAttribute("focusable", "false");
+
+                if (platform === "instagram") {
+                    var camera = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    camera.setAttribute("x", "3");
+                    camera.setAttribute("y", "3");
+                    camera.setAttribute("width", "18");
+                    camera.setAttribute("height", "18");
+                    camera.setAttribute("rx", "5");
+                    camera.setAttribute("fill", "none");
+                    camera.setAttribute("stroke", "currentColor");
+                    camera.setAttribute("stroke-width", "2");
+                    var lens = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    lens.setAttribute("cx", "12");
+                    lens.setAttribute("cy", "12");
+                    lens.setAttribute("r", "4");
+                    lens.setAttribute("fill", "none");
+                    lens.setAttribute("stroke", "currentColor");
+                    lens.setAttribute("stroke-width", "2");
+                    var flash = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    flash.setAttribute("cx", "18");
+                    flash.setAttribute("cy", "6");
+                    flash.setAttribute("r", "1.25");
+                    flash.setAttribute("fill", "currentColor");
+                    platformIcon.appendChild(camera);
+                    platformIcon.appendChild(lens);
+                    platformIcon.appendChild(flash);
+                } else {
+                    var platformPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    var platformPaths = {
+                        threads: "M18.263 11.097c-.03-3.486-1.92-5.586-5.111-5.586-2.13 0-3.922.963-4.863 2.499l2.062 1.438c.535-.843 1.272-1.543 2.628-1.543 1.528 0 2.318.85 2.544 2.431a15 15 0 0 0-2.236-.173c-4.125 0-6.068 1.867-6.068 4.336s1.943 3.99 4.804 3.99c3.139 0 5.013-2.115 5.781-4.735.798.361 1.348 1.204 1.348 2.47 0 3.387-3.907 5.232-7.22 5.232-4.885 0-8.077-3.207-8.077-8.424 0-6.392 4.223-10.487 9.9-10.487 3.808 0 5.69 1.671 6.97 3.914l2.108-1.475C21.44 2.078 18.331 0 13.663 0 6.227 0 1.168 5.277 1.168 12.934c0 7 4.953 11.066 10.856 11.066 4.878 0 9.809-2.846 9.809-7.716 0-2.545-1.46-4.231-3.569-5.187m-6.33 4.855c-1.077 0-2.026-.512-2.026-1.453 0-1.483 1.822-1.934 3.606-1.934.678 0 1.34.045 1.927.173-.422 1.927-1.671 3.215-3.508 3.214Z",
+                        x: "M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.8 5.8 22H2.6l7.3-8.4L1.8 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z",
+                        youtube: "M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12s0-3.9-.5-5.8ZM9.5 15.6V8.4l6.3 3.6-6.3 3.6Z",
+                        tiktok: "M14 3v11.2a4.2 4.2 0 1 1-3.4-4.1M14 3c.6 3.2 2.5 5.1 5.5 5.5"
+                    };
+                    platformPath.setAttribute("d", platformPaths[platform]);
+                    if (platform === "youtube") {
+                        platformPath.setAttribute("fill-rule", "evenodd");
+                    } else if (platform === "x") {
+                        platformPath.setAttribute("transform", "translate(-0.5 0)");
+                    } else if (platform === "tiktok") {
+                        platformPath.setAttribute("transform", "translate(-0.55 1.29)");
+                    }
+                    platformIcon.appendChild(platformPath);
+                }
+
+                badge.appendChild(platformIcon);
+                avatar.appendChild(badge);
+            }
+
+            return avatar;
+        }
+
+        function renderArtworkAuthors(artists) {
+            artworkAuthorsMenu.textContent = "";
+            artworkArtist.hidden = artists.length === 0;
+            artworkAuthorsToggle.setAttribute(
+                "aria-label",
+                artworkAuthorsLabel + (artists.length ? " (" + artists.length + ")" : "")
+            );
+            setArtworkAuthorsMenuOpen(false);
+
+            var title = document.createElement("h3");
+            title.className = "wm-lightbox-authors-title";
+            title.setAttribute("role", "presentation");
+            title.textContent = isEnglishPage ? "Artwork authors" : "Autorzy pracy";
+            artworkAuthorsMenu.appendChild(title);
+
+            artists.forEach(function (artist) {
+                var artistItem = document.createElement(artist.url ? "a" : "div");
+                artistItem.className = "wm-lightbox-author-item";
+                artistItem.setAttribute("role", "menuitem");
+                artistItem.tabIndex = 0;
+                if (artist.url) {
+                    try {
+                        var artistUrl = new URL(artist.url);
+                        if (artistUrl.protocol !== "http:" && artistUrl.protocol !== "https:") {
+                            throw new Error("Artist profile URLs must use HTTP or HTTPS.");
+                        }
+                        artistItem.href = artistUrl.href;
+                        artistItem.target = "_blank";
+                        artistItem.rel = "noopener noreferrer";
+                    } catch (error) {
+                        console.error("Could not use the artist profile URL:", artist.url, error);
+                        artistItem = document.createElement("div");
+                        artistItem.className = "wm-lightbox-author-item";
+                        artistItem.setAttribute("role", "menuitem");
+                        artistItem.tabIndex = 0;
+                    }
+                }
+
+                var authorInfo = document.createElement("span");
+                authorInfo.className = "wm-lightbox-author-info";
+
+                var name = document.createElement("span");
+                name.className = "wm-lightbox-author-name";
+                name.textContent = artist.name;
+                authorInfo.appendChild(name);
+                if (artist.handle) {
+                    var handle = document.createElement("span");
+                    handle.className = "wm-lightbox-author-handle";
+                    handle.textContent = artist.handle.charAt(0) === "@" ? artist.handle : "@" + artist.handle;
+                    authorInfo.appendChild(handle);
+                }
+                if (artist.role) {
+                    var role = document.createElement("span");
+                    role.className = "wm-lightbox-author-role";
+                    role.textContent = artist.role;
+                    authorInfo.appendChild(role);
+                }
+                artistItem.appendChild(createAuthorAvatar(artist));
+                artistItem.appendChild(authorInfo);
+                artworkAuthorsMenu.appendChild(artistItem);
+            });
         }
 
         function getMediaTabRoute(tab) {
@@ -382,7 +797,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         function updateArtworkThumbnailPosition() {
             if (artworkThumbnailsEnabled && !artworkThumbnailStrip.hidden && isDesktopArtworkFullscreen()) {
-                artworkMeta.insertBefore(artworkThumbnailStrip, artworkCounter);
+                artworkMeta.insertBefore(artworkThumbnailStrip, artworkCounterControl);
             } else {
                 artworkPost.appendChild(artworkThumbnailStrip);
             }
@@ -638,7 +1053,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
 
-            artworkMeta.appendChild(artworkCounter);
+            artworkMeta.appendChild(artworkCounterControl);
         }
 
         function updateArtworkDescriptionMode() {
@@ -861,6 +1276,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function handleArtworkSwipeStart(event) {
+            if (artworkCounterControl.contains(event.target)) {
+                return;
+            }
+
             if (event.pointerType === "touch") {
                 artworkPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
                 if (artworkPointers.size === 1) {
@@ -1072,13 +1491,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            if (artworkCounterControl.contains(event.target)) {
+                return;
+            }
+
             event.preventDefault();
             var scaleStep = event.deltaY < 0 ? 1.18 : 1 / 1.18;
             setArtworkZoom(artworkZoomScale * scaleStep, event.clientX, event.clientY);
         }
 
         function handleArtworkDoubleClick(event) {
-            if (!artworkDialog.open || Date.now() - lastArtworkTouchTime < 650) {
+            if (!artworkDialog.open ||
+                artworkCounterControl.contains(event.target) ||
+                Date.now() - lastArtworkTouchTime < 650) {
                 return;
             }
 
@@ -1274,7 +1699,9 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         function showArtworkPost(index, animate) {
+            setArtworkCounterMenuOpen(false);
             activeArtworkIndex = (index + artworkPosts.length) % artworkPosts.length;
+            artworkCounterInput.max = String(artworkPosts.length);
             var post = artworkPosts[activeArtworkIndex];
             activeArtworkButton = post.button;
 
@@ -1287,33 +1714,7 @@ document.addEventListener("DOMContentLoaded", function () {
             positionArtworkCounter();
             fitArtworkPreview();
             artworkTitle.textContent = post.title;
-            if (artworkArtist && artworkArtistName && artworkArtistHandle) {
-                var artistHandle = post.artistHandle.trim();
-                if (artistHandle && artistHandle.charAt(0) !== "@") {
-                    artistHandle = "@" + artistHandle;
-                }
-                artworkArtistName.textContent = post.artistName;
-                artworkArtistName.hidden = !post.artistName;
-                artworkArtistHandle.textContent = artistHandle;
-                artworkArtistHandle.hidden = !artistHandle;
-                artworkArtistHandle.removeAttribute("href");
-                artworkArtistHandle.removeAttribute("target");
-                artworkArtistHandle.removeAttribute("rel");
-                if (post.artistUrl.trim()) {
-                    try {
-                        var artistUrl = new URL(post.artistUrl);
-                        if (artistUrl.protocol !== "http:" && artistUrl.protocol !== "https:") {
-                            throw new Error("Artist profile URLs must use HTTP or HTTPS.");
-                        }
-                        artworkArtistHandle.href = artistUrl.href;
-                        artworkArtistHandle.target = "_blank";
-                        artworkArtistHandle.rel = "noopener noreferrer";
-                    } catch (error) {
-                        console.error("Could not use the artist profile URL:", post.artistUrl, error);
-                    }
-                }
-                artworkArtist.hidden = !post.artistName && !post.artistHandle;
-            }
+            renderArtworkAuthors(post.artists);
             artworkDescription.textContent = post.description;
             artworkDetails.classList.remove("is-description-expanded");
             artworkPost.classList.remove("is-description-expanded");
@@ -1372,6 +1773,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            setArtworkCounterMenuOpen(false);
             artworkIsClosing = true;
             var dismissOffset = Number.isFinite(dismissY) ? Math.max(0, dismissY) : 0;
             exitArtworkFullscreen();
@@ -1564,6 +1966,58 @@ document.addEventListener("DOMContentLoaded", function () {
                 showArtworkPost(activeArtworkIndex + 1, true);
             });
 
+            artworkCounter.addEventListener("click", function () {
+                var isOpen = artworkCounter.getAttribute("aria-expanded") !== "true";
+                if (isOpen) {
+                    setArtworkMenuOpen(false);
+                    setArtworkAuthorsMenuOpen(false);
+                }
+                setArtworkCounterMenuOpen(isOpen);
+            });
+
+            artworkCounterInput.addEventListener("input", function () {
+                artworkCounterInput.setCustomValidity("");
+            });
+
+            artworkCounterStepButtons.forEach(function (stepButton) {
+                stepButton.addEventListener("click", function () {
+                    var minimum = Number(artworkCounterInput.min);
+                    var maximum = Number(artworkCounterInput.max);
+                    var current = artworkCounterInput.valueAsNumber;
+                    if (!Number.isFinite(current)) {
+                        current = minimum;
+                    }
+
+                    var step = Number(stepButton.dataset.counterStep);
+                    var next = Math.max(minimum, Math.min(maximum, Math.trunc(current + step)));
+                    artworkCounterInput.value = String(next);
+                    artworkCounterInput.setCustomValidity("");
+                });
+            });
+
+            artworkCounterForm.addEventListener("submit", function (event) {
+                event.preventDefault();
+                var requestedNumber = artworkCounterInput.valueAsNumber;
+                if (!Number.isInteger(requestedNumber) ||
+                    requestedNumber < 1 ||
+                    requestedNumber > artworkPosts.length) {
+                    artworkCounterInput.setCustomValidity(isEnglishPage
+                        ? "Enter a number from 1 to " + artworkPosts.length + "."
+                        : "Wpisz numer od 1 do " + artworkPosts.length + ".");
+                    artworkCounterInput.reportValidity();
+                    return;
+                }
+
+                artworkCounterInput.setCustomValidity("");
+                navigateToArtworkCounterIndex(requestedNumber - 1);
+            });
+
+            document.addEventListener("click", function (event) {
+                if (!artworkCounterMenu.hidden && !artworkCounterControl.contains(event.target)) {
+                    setArtworkCounterMenuOpen(false);
+                }
+            });
+
             artworkThumbnailsToggle.addEventListener("click", function () {
                 artworkThumbnailsEnabled = !artworkThumbnailsEnabled;
                 artworkThumbnailsPreference = artworkThumbnailsEnabled;
@@ -1582,6 +2036,51 @@ document.addEventListener("DOMContentLoaded", function () {
 
             artworkMenuToggle.addEventListener("click", function () {
                 setArtworkMenuOpen(artworkMenuToggle.getAttribute("aria-expanded") !== "true");
+            });
+
+            artworkAuthorsToggle.addEventListener("click", function () {
+                var isOpen = artworkAuthorsToggle.getAttribute("aria-expanded") !== "true";
+                if (isOpen) {
+                    setArtworkMenuOpen(false);
+                    setArtworkCounterMenuOpen(false);
+                }
+                setArtworkAuthorsMenuOpen(isOpen);
+                if (isOpen) {
+                    var firstAuthorItem = artworkAuthorsMenu.querySelector('[role="menuitem"]');
+                    if (firstAuthorItem) {
+                        firstAuthorItem.focus();
+                    }
+                }
+            });
+
+            artworkAuthorsMenu.addEventListener("keydown", function (event) {
+                var authorItems = Array.from(artworkAuthorsMenu.querySelectorAll('[role="menuitem"]'));
+                var currentIndex = authorItems.indexOf(document.activeElement);
+                var nextIndex = currentIndex;
+                if (event.key === "ArrowDown") {
+                    nextIndex = (currentIndex + 1) % authorItems.length;
+                } else if (event.key === "ArrowUp") {
+                    nextIndex = (currentIndex - 1 + authorItems.length) % authorItems.length;
+                } else if (event.key === "Home") {
+                    nextIndex = 0;
+                } else if (event.key === "End") {
+                    nextIndex = authorItems.length - 1;
+                } else {
+                    return;
+                }
+
+                if (authorItems.length) {
+                    event.preventDefault();
+                    authorItems[nextIndex].focus();
+                }
+            });
+
+            document.addEventListener("click", function (event) {
+                if (!artworkAuthorsMenu.hidden &&
+                    !artworkAuthorsMenu.contains(event.target) &&
+                    !artworkAuthorsToggle.contains(event.target)) {
+                    setArtworkAuthorsMenuOpen(false);
+                }
             });
 
             artworkFullscreenToggle.addEventListener("click", function () {
@@ -1690,6 +2189,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (event.key === "Escape") {
                     event.preventDefault();
+                    if (!artworkAuthorsMenu.hidden) {
+                        setArtworkAuthorsMenuOpen(false);
+                        artworkAuthorsToggle.focus();
+                        return;
+                    }
+                    if (!artworkCounterMenu.hidden) {
+                        setArtworkCounterMenuOpen(false);
+                        artworkCounter.focus();
+                        return;
+                    }
                     if (!artworkMenu.hidden) {
                         setArtworkMenuOpen(false);
                         artworkMenuToggle.focus();
@@ -1701,9 +2210,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                     closeArtworkPreview();
                 } else if (event.key === "ArrowLeft") {
+                    if (artworkCounterMenu.contains(event.target)) {
+                        return;
+                    }
                     event.preventDefault();
                     showArtworkPost(activeArtworkIndex - 1, true);
                 } else if (event.key === "ArrowRight") {
+                    if (artworkCounterMenu.contains(event.target)) {
+                        return;
+                    }
                     event.preventDefault();
                     showArtworkPost(activeArtworkIndex + 1, true);
                 }
